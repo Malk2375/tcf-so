@@ -88,7 +88,8 @@ quand `docs/` est présent : après une modification de `docs/`, recopier les fi
 ## Passer un test
 
 Sur le tableau de bord, choisir un mode puis « Commencer » : la plateforme lance le plus ancien test publié
-pas encore terminé. Pour en choisir un autre, ouvrir la liste du mode : chaque test à passer a son bouton « Commencer ».
+pas encore terminé. Pour en choisir un autre, ouvrir la liste du mode : une grille de cartes où chaque test à passer a son bouton « Commencer ».
+Le filtre « Tous / À passer / Passés » au-dessus de la grille donne le nombre de tests de chaque groupe.
 Le lecteur enchaîne les consignes et les trois épreuves (CO, MSL, CE), puis affiche
 les résultats, la correction (`/attempts/<id>/review/`) et l'historique (`/history/`).
 En compréhension orale, chaque document à options écrites commence par 15 secondes de lecture (« L'enregistrement
@@ -97,8 +98,8 @@ pour tous les tests, publiés compris, sans régénérer l'audio (`read_before_s
 Pas de passage anticipé : chaque question se termine à la fin de son décompte. L'option
 `allow_early_next` d'une épreuve (bouton « Valider », désactivé partout) reste disponible dans l'admin Django.
 
-**Une seule épreuve** (entraînement moyen ; réglage `allow_part_attempts` du format dans l'admin) : sur la liste du mode,
-chaque entraînement a un bouton « Test complet » tant qu'aucune épreuve n'est faite, puis une ligne par épreuve avec
+**Une seule épreuve** (entraînement moyen ; réglage `allow_part_attempts` du format dans l'admin) : sur la grille du mode,
+aux cartes plus larges, chaque entraînement a un bouton « Test complet » tant qu'aucune épreuve n'est faite, puis une ligne par épreuve avec
 son bouton « Commencer ». Chaque épreuve ne se passe qu'une fois ; un entraînement dont les trois épreuves sont faites,
 ensemble ou séparément, est « passé » et compte pour les conseils. Résultats d'une épreuve seule : score et niveau
 de l'épreuve, sans score global. Quand plus aucun entraînement n'est entier, le bouton de la carte devient
@@ -120,6 +121,7 @@ et le compte à utiliser. Pour arrêter un site, fermer sa fenêtre.
 | `telephone.cmd` | Démonstration, depuis un téléphone | `https://….trycloudflare.com` (affichée) | `data/demo.sqlite3` | factices, toujours |
 | `debloquer.cmd` | Débloque la connexion d'un compte (démonstration ou site réel, au choix) | — | selon le choix | — |
 | `importer_sons.cmd` | Importe les bruits de fond de `assets/sound/` (démonstration ou site réel, au choix) | — | selon le choix | — |
+| `demo_grille.cmd` | Porte la démonstration à 30 tests publiés en rapide et en moyen (environ 2 minutes) | — | `data/demo.sqlite3` | factices, toujours |
 
 **Une seule fois :** dans PowerShell, depuis le dossier du projet, `uv sync` (installe les dépendances).
 
@@ -152,6 +154,7 @@ $env:TTS_PROVIDER = "fake"
 $env:LLM_PROVIDER = "fake"
 uv run python manage.py make_dev_test --mode rapide           # test publié, prêt à passer
 uv run python manage.py make_dev_test --mode rapide --draft   # test en brouillon, à relire et publier
+uv run python manage.py make_dev_test --mode rapide --total 30  # tests publiés jusqu'à 30 dans le mode
 uv run python manage.py reset_demo                            # repartir de zéro (fermer demo.cmd avant)
 ```
 
@@ -168,9 +171,11 @@ le message nomme alors le ou les comptes en cause.
 **Modes** : « Entraînement rapide » (24 questions, 28 min), « Entraînement moyen » (46 questions, 52 min) et
 « Test en conditions réelles » (91 questions, 103 min), temps de lecture en CO compris. Les utilisateurs voient « Entraînement 1, 2… » ou « Test 1, 2… » ;
 le back-office garde « test n° … ». Chaque carte du tableau de bord mène à la liste du mode (`/modes/rapide/` …),
-rangée dans l'ordre de mise en ligne : date, score et niveau des tests passés, avec leurs liens « Résultats »
-et « Correction » (même après archivage). Chaque test à passer y a son propre bouton « Commencer » ; celui de la carte
-lance le prochain test non passé (marqué « prochain » dans la liste). Un test déjà passé, en brouillon ou archivé
+une grille de cartes compactes rangée dans l'ordre de mise en ligne (2 colonnes sur téléphone, 5 ou 6 sur ordinateur ;
+cartes plus larges pour l'entraînement moyen), avec le filtre « Tous / À passer / Passés » : date, score et niveau des tests
+passés, avec leurs liens « Résultats » et « Correction » (même après archivage). Chaque test à passer y a son propre bouton
+« Commencer », tous au même style : aucun test n'est mis en avant. Celui de la carte du tableau de bord lance le prochain
+test non passé. Un test déjà passé, en brouillon ou archivé
 ne se lance pas, même par une requête forgée.
 
 **Un test ne se passe qu'une fois**, pour tous les comptes. Un test terminé n'est plus proposé ; quand tous les tests
@@ -204,7 +209,7 @@ Les tests publiés sur l'ordinateur passent sur le serveur sans régénérer l'a
 Les MP3 contiennent déjà leur mixage. Pour produire des tests sur le serveur, la bibliothèque de bruits de fond se transfère
 de même : `export_ambiences` (crée `ambiences_<date>.zip`) puis `import_ambiences <archive>`.
 
-**Vérifier tous les tests automatiques :** `uv run pytest` (aucun appel réseau, `.env` est ignoré ; environ 8 minutes).
+**Vérifier tous les tests automatiques :** `uv run pytest` (aucun appel réseau, `.env` est ignoré ; environ 9 minutes).
 Les tests de bout en bout pilotent Chromium : la première fois, `uv run playwright install chromium`
 (sans lui, ces tests sont ignorés avec un message). Les icônes se régénèrent avec
 `uv run python scripts/make_icons.py` à partir de `assets/icons/icon.svg`.

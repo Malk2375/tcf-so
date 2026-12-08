@@ -16,7 +16,7 @@ from bank.models import ExamFormat, Test
 from exam import services
 from exam.charts import score_chart
 from exam.models import Answer, Attempt
-from exam.overview import mode_overview
+from exam.overview import DEFAULT_FILTER, FILTERS, mode_overview
 from exam.scoring import LEVEL_MARGIN, round_half_up
 from exam.services import AttemptError
 
@@ -61,7 +61,13 @@ def mode_tests(request, mode):
     )
     current = services.in_progress_attempt(request.user)
     overview = mode_overview(request.user, exam_format, current)
-    return render(request, "exam/mode_tests.html", {"mode": overview})
+    chosen = request.GET.get("filtre")
+    chosen = chosen if chosen in FILTERS else DEFAULT_FILTER
+    return render(
+        request,
+        "exam/mode_tests.html",
+        {"mode": overview, "filter": chosen, "rows": overview.filtered(chosen)},
+    )
 
 
 @login_required

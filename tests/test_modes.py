@@ -196,7 +196,7 @@ def four_tests(formats):
 
 def rows_of(html):
     return re.findall(
-        r'data-state="(\w+)"[^>]*>.*?<p class="font-medium">\s*([^<]+?)\s*<', html, re.S
+        r'data-state="(\w+)"[^>]*>.*?<h3 class="font-medium[^"]*">\s*([^<]+?)\s*<', html, re.S
     )
 
 
@@ -213,9 +213,8 @@ def test_list_in_public_number_order_with_states(user_client, user, four_tests):
         ("to_pass", "Entraînement 3"),
         ("to_pass", "Entraînement 4"),
     ]
-    assert "prochain" in html.split("Entraînement 3")[1].split("</li>")[0]
-    assert "prochain" not in html.split("Entraînement 4")[1].split("</li>")[0]
-    line = html.split("Entraînement 2")[1].split("</li>")[0]
+    assert "prochain" not in html  # aucun test mis en avant
+    line = html.split(">Entraînement 2</h3>")[1].split("</li>")[0]
     assert "Passé le " in line
     assert "432 / 699" in line and "B2" in line and "600" not in line
     assert reverse("attempt_results", args=[passed.pk]) in line
@@ -269,6 +268,54 @@ def test_passed_and_archived_tests_have_no_start_button(user_client, user, forma
     html = user_client.get(reverse("mode_tests", args=["rapide"])).content.decode()
     assert start_buttons(html) == [to_pass.pk]
     assert [state for state, _ in rows_of(html)] == ["passed", "passed", "to_pass"]
+
+
+# --- Grille de cartes et filtre (étape 13) --------------------------------------------------------
+
+
+def grid_of(html):
+    """La grille des cartes seule (sans l'en-tête ni le filtre)."""
+    return html.split("data-grid=")[1].split("</ol>")[0]
+
+
+def counts_of(html):
+    return dict(re.findall(r'data-filter="([\w-]+)" data-count="(\d+)"', html))
+
+
+def test_grid_puts_no_test_forward(user_client, user, four_tests):
+    finished(user, four_tests[2], days=1)
+    html = user_client.get(reverse("mode_tests", args=["rapide"])).content.decode()
+    grid = grid_of(html)
+    assert grid.startswith('"compact"') and "minmax(150px,1fr)" in html
+    assert "prochain" not in html.lower()
+    assert "btn-primary" not in grid
+    assert grid.count("btn btn-secondary") == 3  # les trois tests à passer, même style
+
+
+def test_filter_shows_only_its_tests_with_right_counts(user_client, user, four_tests):
+    finished(user, four_tests[2], days=3)
+    finished(user, four_tests[4], days=2)
+    finished(user, four_tests[1], days=1, status=Attempt.Status.ABANDONED)  # reste à passer
+    services.create_attempt(user, four_tests[3])  # en cours : pas passé
+    url = reverse("mode_tests", args=["rapide"])
+    html = user_client.get(url).content.decode()
+    assert counts_of(html) == {"tous": "4", "a-passer": "2", "passes": "2"}
+    assert 'data-filter="tous"' in html.split('aria-current="page"')[0].rsplit("<a", 1)[1]
+    to_pass = user_client.get(url, {"filtre": "a-passer"}).content.decode()
+    assert rows_of(to_pass) == [("to_pass", "Entraînement 1"), ("in_progress", "Entraînement 3")]
+    assert counts_of(to_pass) == counts_of(html)  # les nombres ne dépendent pas du filtre
+    passed = user_client.get(url, {"filtre": "passes"}).content.decode()
+    assert [label for _, label in rows_of(passed)] == ["Entraînement 2", "Entraînement 4"]
+    unknown = user_client.get(url, {"filtre": "n-importe"}).content.decode()
+    assert len(rows_of(unknown)) == 4  # valeur inconnue : « Tous »
+
+
+def test_empty_filter_says_so(user_client, user, four_tests):
+    html = user_client.get(
+        reverse("mode_tests", args=["rapide"]), {"filtre": "passes"}
+    ).content.decode()
+    assert rows_of(html) == []
+    assert "Aucun entraînement passé pour le moment." in html
 
 
 @pytest.mark.parametrize("staff", [False, True])

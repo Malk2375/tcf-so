@@ -57,7 +57,7 @@ def finish(attempt: Attempt) -> Attempt:
 def row_of(html: str, label: str) -> str:
     """Ligne d'un test dans la liste du mode (jusqu'à la ligne suivante)."""
     for segment in html.split('data-state="')[1:]:
-        if re.search(r'font-medium">\s*' + re.escape(label) + r"\s", segment):
+        if re.search(r'font-medium[^"]*">\s*' + re.escape(label) + r"[\s<]", segment):
             return segment
     raise AssertionError(f"{label} absent de la liste")
 
@@ -261,6 +261,9 @@ def test_mode_list_shows_full_button_then_one_line_per_section(user, user_client
     first, second = moyens
     html = user_client.get(reverse("mode_tests", args=["moyen"])).content.decode()
     assert html.count(">Test complet<") == 2
+    # Cartes plus larges pour les épreuves seules ; aucun bouton au style principal.
+    assert 'data-grid="wide"' in html and "minmax(260px,1fr)" in html
+    assert "btn-primary" not in html.split("data-grid=")[1].split("</ol>")[0]
     assert html.count('name="scope"') == 6  # trois épreuves par test
     finish(services.create_attempt(user, first, scope="CO"))
     html = user_client.get(reverse("mode_tests", args=["moyen"])).content.decode()
@@ -271,8 +274,8 @@ def test_mode_list_shows_full_button_then_one_line_per_section(user, user_client
     assert reverse("attempt_results", args=[co.pk]) in row
     assert reverse("attempt_review", args=[co.pk]) in row
     assert row.count('name="scope"') == 2  # MSL et CE restent à passer
-    # « prochain » : le test 2, le seul encore lançable en entier.
-    assert "prochain" in row_of(html, "Entraînement 2")
+    assert ">Test complet<" in row_of(html, "Entraînement 2")
+    assert "prochain" not in html
     # Épreuve en cours : « Reprendre » sur sa ligne.
     current = services.create_attempt(user, first, scope="MSL")
     html = user_client.get(reverse("mode_tests", args=["moyen"])).content.decode()
@@ -298,7 +301,8 @@ def test_card_launches_an_untouched_test_then_points_to_the_list(user, user_clie
 def test_list_buttons_are_44_px_targets(user_client, moyens):
     """Mêmes classes que les autres boutons (contrôlés à 44 px dans le test du navigateur)."""
     html = user_client.get(reverse("mode_tests", args=["moyen"])).content.decode()
-    assert 'class="btn btn-secondary w-full sm:w-auto"' in html
+    assert 'class="btn btn-secondary w-full px-3"' in html  # « Test complet »
+    assert 'class="btn btn-secondary px-3 text-sm"' in html  # épreuve seule
 
 
 def test_archived_test_keeps_its_section_results(user, user_client, moyens):

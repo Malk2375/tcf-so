@@ -225,6 +225,23 @@ def test_sound_import_launcher():
         assert fragment in text
 
 
+def test_grid_demo_launcher():
+    """demo_grille.cmd : 30 tests par mode, dans la base de démonstration seulement (8.1 bis)."""
+    raw = (ROOT / "demo_grille.cmd").read_bytes()
+    assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
+    text = raw.decode("ascii")
+    for fragment in (
+        'set "DATABASE_URL=sqlite:///data/demo.sqlite3"',
+        'set "MEDIA_ROOT=data/demo-media"',
+        'set "TTS_PROVIDER=fake"',
+        'set "LLM_PROVIDER=fake"',
+        "make_dev_test --mode rapide --total 30",
+        "make_dev_test --mode moyen --total 30",
+    ):
+        assert fragment in text
+    assert 'set "DATABASE_URL="' not in text
+
+
 def test_demo_has_fake_ambiences_and_two_medium_trainings():
     from bank.management.commands import reset_demo
 

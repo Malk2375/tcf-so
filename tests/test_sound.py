@@ -589,9 +589,15 @@ def test_import_of_the_owner_folder(capsys, db):
     unverified = [e for e in entries if e["license"] not in {"CC0", "CC-BY", "CC-BY-NC"}]
     assert out.count("REFUSÉ") == len(unverified)
     assert AmbienceClip.objects.count() == len(entries) - len(unverified)
-    clip = AmbienceClip.objects.get(source_name__startswith="262638__")
-    assert abs(clip.duration_ms - 16_000) <= 30
-    assert clip.categories == ["metro_bus", "gare"]
+    # Le manifeste appartient au propriétaire : le clip 262638 n'est vérifié que s'il est accepté.
+    metro = next(e for e in entries if e["file"].startswith("262638__"))
+    clips = AmbienceClip.objects.filter(source_name__startswith="262638__")
+    if metro in unverified:
+        assert not clips.exists()
+    else:
+        clip = clips.get()
+        assert abs(clip.duration_ms - 16_000) <= 30
+        assert clip.categories == ["metro_bus", "gare"]
 
 
 def test_export_and_import_ambiences_round_trip(tmp_path, db, settings):

@@ -26,9 +26,23 @@ class TestRow:
     test: Test
     state: str  # "passed", "in_progress", "to_pass"
     attempt: Attempt | None = None  # premier passage complet terminé, ou passage complet en cours
-    is_next: bool = False
     can_start_full: bool = False  # bouton « Commencer » (ou « Test complet »)
     parts: list[PartRow] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Filter:
+    label: str
+    keep: object  # TestRow -> bool
+
+
+# Filtre de la grille (8.1 bis). « À passer » : tout ce qui n'est pas passé (en cours compris).
+FILTERS = {
+    "tous": Filter("Tous", lambda row: True),
+    "a-passer": Filter("À passer", lambda row: row.state != "passed"),
+    "passes": Filter("Passés", lambda row: row.state == "passed"),
+}
+DEFAULT_FILTER = "tous"
 
 
 @dataclass
@@ -46,6 +60,15 @@ class ModeOverview:
     all_done: str
     parts_allowed: bool = False
     rows: list[TestRow] = field(default_factory=list)
+
+    def filtered(self, key: str) -> list[TestRow]:
+        """Cartes du filtre choisi (« Tous », « À passer », « Passés », 8.1 bis)."""
+        return [row for row in self.rows if FILTERS[key].keep(row)]
+
+    @property
+    def filters(self) -> list[tuple[str, str, int]]:
+        """(clé, libellé, nombre de tests) de chaque filtre, dans l'ordre d'affichage."""
+        return [(key, f.label, len(self.filtered(key))) for key, f in FILTERS.items()]
 
     @property
     def parts_left(self) -> bool:
@@ -96,10 +119,6 @@ def mode_overview(user, exam_format: ExamFormat, current: Attempt | None) -> Mod
     sections = [fs.section for fs in exam_format.sections.order_by("order")]
     for test in tests:
         overview.rows.append(_row(test, progress.get(test.pk), in_mode, sections, parts_allowed))
-    # « prochain » : le premier test à passer qu'on peut lancer en entier (8.1 bis).
-    first = next((row for row in overview.rows if row.can_start_full), None)
-    if first is not None:
-        first.is_next = True
     return overview
 
 

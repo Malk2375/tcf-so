@@ -55,6 +55,14 @@ def test_make_dev_test_twice_gives_two_tests(formats, demo_db):
     assert sorted(Test.objects.values_list("number", flat=True)) == [1, 2]
 
 
+def test_make_dev_test_fills_a_mode_up_to_a_total(formats, demo_db):
+    """Grille de la démonstration (8.1 bis) : relancer ne crée rien de plus."""
+    call_command("make_dev_test", "--mode", "rapide")
+    call_command("make_dev_test", "--mode", "rapide", "--total", "3")
+    call_command("make_dev_test", "--mode", "rapide", "--total", "3")
+    assert Test.objects.filter(status=Test.Status.PUBLISHED).count() == 3
+
+
 def test_make_dev_test_refused_in_production(formats, demo_db, settings):
     settings.DEBUG = False
     with pytest.raises(CommandError, match="développement"):

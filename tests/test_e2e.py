@@ -562,3 +562,56 @@ def test_last_second_co_answer_is_kept(browser, live_server, candidate):
     )
     assert attempt.answers.get(test_item_id=first).selected_index == 0
     context.close()
+
+
+# --- Grille des tests d'un mode (étape 13) -------------------------------------------------------
+
+
+@pytest.fixture
+def thirty_tests(candidate):
+    """30 tests publiés en rapide et en moyen : des copies sans items suffisent à la grille."""
+    for mode in ("rapide", "moyen"):
+        model = make_dev_test(mode, rng=random.Random(13))
+        for n in range(2, 31):
+            model.pk = None
+            model.number = model.public_number = 100 + n
+            model.save()
+    return candidate
+
+
+def grid_columns(page) -> int:
+    """Nombre de colonnes réellement affichées : cartes de la première ligne."""
+    return page.evaluate(
+        """() => {
+            const cards = [...document.querySelectorAll('[data-grid] > li')];
+            const top = cards[0].getBoundingClientRect().top;
+            return cards.filter(c => Math.abs(c.getBoundingClientRect().top - top) < 1).length;
+        }"""
+    )
+
+
+@pytest.mark.parametrize(
+    "size, compact, wide",
+    [
+        (VIEWPORTS["360x640"], {2}, {1}),
+        (VIEWPORTS["390x844"], {2}, {1}),
+        (VIEWPORTS["768x1024"], {4}, {2}),
+        (VIEWPORTS["1280x800"], {5, 6}, {3, 4}),
+    ],
+    ids=VIEWPORTS.keys(),
+)
+def test_mode_grid_columns(browser, live_server, thirty_tests, size, compact, wide):
+    label = "×".join(map(str, size))
+    context = open_context(browser, live_server, thirty_tests, size)
+    page = context.new_page()
+    for mode, expected in (("rapide", compact), ("moyen", wide)):
+        page.goto(f"{live_server.url}/modes/{mode}/")
+        assert page.locator("[data-grid] > li").count() == 30
+        assert grid_columns(page) in expected, f"{label}, {mode} : {grid_columns(page)} colonnes"
+        assert_fits(page, f"{label}, grille {mode}")
+        assert_contrast(page, f"{label}, grille {mode}")
+        assert page.locator("[data-grid] .btn-primary").count() == 0
+        assert "prochain" not in page.content().lower()
+        if shots := os.environ.get("E2E_SCREENSHOTS"):  # contrôle visuel, sur demande
+            page.screenshot(path=str(Path(shots) / f"grille-{mode}-{size[0]}.png"), full_page=True)
+    context.close()
