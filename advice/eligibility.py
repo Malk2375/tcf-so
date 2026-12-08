@@ -1,9 +1,10 @@
 """Seuil d'éligibilité aux conseils (SPEC 12.1). Les modes ne se cumulent pas.
 
 Seuls comptent les tests distincts : pour chaque test, le premier passage `completed` de
-l'utilisateur ; un entraînement moyen passé épreuve par épreuve compte quand ses trois épreuves
-sont terminées (section 8.1 ter). Les doublons enregistrés avant la règle « un test ne se passe
-qu'une fois » (section 8.1) sont ignorés, pour le seuil comme pour les constats.
+l'utilisateur ; un entraînement moyen ou un test réel passé épreuve par épreuve compte quand
+ses trois épreuves sont terminées (section 8.1 ter). Les doublons enregistrés avant la règle
+« un test ne se passe qu'une fois » (section 8.1) sont ignorés, pour le seuil comme pour les
+constats.
 """
 
 from bank.models import FormatSection

@@ -189,14 +189,43 @@ def test_the_four_refusal_rules(user, user_client, moyens):
     assert Attempt.objects.filter(user=user, status="in_progress", scope="MSL").exists()
 
 
-@pytest.mark.parametrize("mode", ["rapide", "reel"])
-def test_part_attempts_refused_for_other_modes(user, user_client, formats, mode):
-    test = make_dev_test(mode, rng=random.Random(8))
+def test_part_attempts_refused_for_rapide(user, user_client, formats):
+    """L'entraînement rapide reste d'un seul bloc (8.1 ter, étape 15)."""
+    test = make_dev_test("rapide", rng=random.Random(8))
     assert start(user_client, test, "CO").status_code == 404
     assert start(user_client, test, "XX").status_code == 404
     assert not Attempt.objects.exists()
-    html = user_client.get(reverse("mode_tests", args=[mode])).content.decode()
+    html = user_client.get(reverse("mode_tests", args=["rapide"])).content.decode()
     assert 'name="scope"' not in html and "Test complet" not in html
+    assert 'data-grid="compact"' in html
+
+
+# --- Critère d'acceptation de l'étape 15 : test en conditions réelles épreuve par épreuve ---------
+
+
+def test_reel_section_by_section(user, user_client, formats):
+    test = make_dev_test("reel", rng=random.Random(9))
+    html = user_client.get(reverse("mode_tests", args=["reel"])).content.decode()
+    assert 'data-grid="wide"' in html and ">Test complet<" in html
+    assert html.count('name="scope"') == 3
+    # CE seule : le test complet est ensuite refusé ; la CO et la MSL restent lançables.
+    assert start(user_client, test, "CE").status_code == 302
+    finish(Attempt.objects.get(user=user, status="in_progress"))
+    assert start(user_client, test).status_code == 409
+    html = user_client.get(reverse("mode_tests", args=["reel"])).content.decode()
+    row = row_of(html, "Test 1")
+    assert ">Test complet<" not in row
+    assert 'data-part="CE" data-part-state="passed"' in row
+    assert re.findall(r'name="scope" value="(\w+)"', row) == ["CO", "MSL"]
+    assert not eligibility.is_eligible(user)
+    for scope in ("CO", "MSL"):
+        assert start(user_client, test, scope).status_code == 302
+        finish(Attempt.objects.get(user=user, status="in_progress"))
+    # Les trois épreuves séparées : test « passé », et seuil des conseils atteint (1 test réel).
+    html = user_client.get(reverse("mode_tests", args=["reel"])).content.decode()
+    assert 'data-state="passed"' in html and 'name="scope"' not in html
+    assert eligibility.completed_by_mode(user)["reel"] == 1
+    assert eligibility.is_eligible(user)
 
 
 def test_part_attempts_refused_when_the_admin_disables_them(user, user_client, moyens):
@@ -309,10 +338,13 @@ def test_archived_test_keeps_its_section_results(user, user_client, moyens):
     from bank.review import archive
 
     first = moyens[0]
-    co = finish(services.create_attempt(user, first, scope="CO"))
+    msl = finish(services.create_attempt(user, first, scope="MSL"))
     archive(first)
     html = user_client.get(reverse("mode_tests", args=["moyen"])).content.decode()
-    row = row_of(html, "Entraînement 1")
-    assert reverse("attempt_results", args=[co.pk]) in row
-    assert 'name="scope"' not in row  # test archivé : plus rien à lancer
+    # Constat de l'étape 14 : plus de carte « À passer » sans bouton pour la CO et la CE.
+    assert "Entraînement 1<" not in html and "Entraînement 2<" in html
+    assert 'data-filter="tous" data-count="1"' in html
+    history = user_client.get(reverse("history")).content.decode()
+    assert reverse("attempt_results", args=[msl.pk]) in history
+    assert reverse("attempt_review", args=[msl.pk]) in history
     assert start(user_client, Test.objects.get(pk=first.pk), "MSL").status_code == 404

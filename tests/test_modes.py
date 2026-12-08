@@ -267,7 +267,8 @@ def test_passed_and_archived_tests_have_no_start_button(user_client, user, forma
     archive(archived)
     html = user_client.get(reverse("mode_tests", args=["rapide"])).content.decode()
     assert start_buttons(html) == [to_pass.pk]
-    assert [state for state, _ in rows_of(html)] == ["passed", "passed", "to_pass"]
+    # Les tests archivés, même passés, ne sont plus dans la grille (8.1 bis, étape 14).
+    assert rows_of(html) == [("passed", "Entraînement 1"), ("to_pass", "Entraînement 3")]
 
 
 # --- Grille de cartes et filtre (étape 13) --------------------------------------------------------
@@ -356,7 +357,15 @@ def test_passed_test_stays_viewable_after_archiving(user_client, user, formats):
     done = complete(user, test)
     archive(test)
     html = user_client.get(reverse("mode_tests", args=["rapide"])).content.decode()
-    assert rows_of(html)[0] == ("passed", "Entraînement 1")
+    assert rows_of(html) == [("to_pass", "Entraînement 2")]  # l'archivé a quitté la grille
+    assert counts_of(html) == {"tous": "1", "a-passer": "1", "passes": "0"}
+    assert "0 passé · 1 à passer" in html
+    dashboard = user_client.get(reverse("dashboard")).content.decode()
+    assert "0 passé · 1 à passer" in dashboard  # la carte ignore aussi l'archivé
+    # Résultats et correction restent accessibles depuis l'Historique.
+    history = user_client.get(reverse("history")).content.decode()
+    for name in ("attempt_results", "attempt_review"):
+        assert reverse(name, args=[done.pk]) in history, name
     for name in ("attempt_results", "attempt_review"):
         response = user_client.get(reverse(name, args=[done.pk]))
         assert response.status_code == 200, name
@@ -383,3 +392,13 @@ def test_unknown_mode_is_a_404(user_client, formats):
 def test_mode_list_requires_login(client, formats):
     response = client.get(reverse("mode_tests", args=["rapide"]))
     assert response.status_code == 302
+
+
+def test_archived_tests_do_not_count_for_all_done(user_client, user, formats):
+    """« Tous passés » ne regarde que les tests publiés (8.1 bis, étape 14)."""
+    kept, retired = (make_dev_test("rapide", rng=random.Random(i)) for i in (7, 8))
+    complete(user, kept)
+    archive(retired)  # jamais passé, retiré : ne reste pas « à passer »
+    html = user_client.get(reverse("mode_tests", args=["rapide"])).content.decode()
+    assert "1 passé · 0 à passer" in html
+    assert "Vous avez passé" in html and rows_of(html) == [("passed", "Entraînement 1")]

@@ -120,7 +120,7 @@ def test_reset_demo_creates_tests_to_pass_and_a_draft(db, monkeypatch):
 
     monkeypatch.setattr(audio, "encode_mp3", lambda pcm: b"MP3" + pcm[:64])
     created = populate()
-    assert len(created) == 7
+    assert len(created) == 8
     published = Test.objects.filter(status=Test.Status.PUBLISHED)
     assert sorted(t.format.mode for t in published) == [
         "moyen",
@@ -128,6 +128,7 @@ def test_reset_demo_creates_tests_to_pass_and_a_draft(db, monkeypatch):
         "rapide",
         "rapide",
         "rapide",
+        "reel",
     ]
     # Un bruit de fond factice par catégorie (7.5.4).
     assert AmbienceClip.objects.filter(is_fake=True).count() == len(AMBIENCE_CATEGORIES)

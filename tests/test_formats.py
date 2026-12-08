@@ -56,7 +56,7 @@ def test_totals_per_mode(mode, questions, minutes):
 
 
 def test_co_reading_time_and_part_attempts_are_seeded(formats):
-    """15 s de lecture avant chaque document de CO (4.2) ; épreuve seule en moyen (8.1 ter)."""
+    """15 s de lecture avant chaque document de CO (4.2) ; épreuve seule en moyen et réel."""
     for exam_format in formats.values():
         co = exam_format.sections.get(section="CO")
         assert co.read_before_seconds == 15
@@ -64,7 +64,7 @@ def test_co_reading_time_and_part_attempts_are_seeded(formats):
     assert {mode: f.allow_part_attempts for mode, f in formats.items()} == {
         "rapide": False,
         "moyen": True,
-        "reel": False,
+        "reel": True,
     }
 
 
@@ -92,6 +92,22 @@ def test_migration_moves_old_co_durations(formats):
         for s in FormatSection.objects.filter(section="CO")
     } == {"rapide": (615, 15), "moyen": (1155, 15), "reel": (2250, 15)}
     assert ExamFormat.objects.get(mode="moyen").allow_part_attempts
+
+
+def test_migration_allows_part_attempts_for_reel(formats):
+    """Étape 15 : les bases existantes ouvrent l'épreuve seule au test en conditions réelles."""
+    import importlib
+
+    from django.apps import apps
+
+    migration = importlib.import_module("bank.migrations.0010_reel_part_attempts")
+    ExamFormat.objects.update(allow_part_attempts=False)
+    migration.allow(apps, None)
+    assert set(
+        ExamFormat.objects.filter(allow_part_attempts=True).values_list("mode", flat=True)
+    ) == {"reel"}
+    migration.disallow(apps, None)
+    assert not ExamFormat.objects.filter(allow_part_attempts=True).exists()
 
 
 def test_seed_formats_is_idempotent():

@@ -31,8 +31,9 @@ def remove_demo_files(db_path: Path, media_root: Path) -> None:
 
 
 # Contenu de démonstration : de quoi passer des tests, obtenir des conseils et relire un brouillon.
-# Deux entraînements moyens : de quoi passer des épreuves seules (8.1 ter).
-DEMO_TESTS = ["rapide", "rapide", "rapide", "moyen", "moyen"]
+# Deux entraînements moyens et un test en conditions réelles : de quoi passer des épreuves seules
+# (8.1 ter).
+DEMO_TESTS = ["rapide", "rapide", "rapide", "moyen", "moyen", "reel"]
 DEMO_DRAFTS = ["rapide"]
 
 

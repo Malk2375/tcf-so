@@ -52,7 +52,7 @@ class ModeOverview:
     questions: int
     minutes: int
     available: int  # tests publiés
-    passed: int  # tests distincts passés (archivés compris), en entier ou épreuve par épreuve
+    passed: int  # tests publiés passés, en entier ou épreuve par épreuve
     remaining: int  # tests publiés pas encore passés
     next_test: Test | None  # prochain test dont aucune épreuve n'est faite
     current: Attempt | None  # passage en cours dans ce mode
@@ -89,11 +89,13 @@ def first_completed(user, exam_format) -> dict[int, Attempt]:
 def mode_overview(user, exam_format: ExamFormat, current: Attempt | None) -> ModeOverview:
     published = list(services.published_tests(exam_format))
     progress = services.test_progress(user, exam_format)
-    passed_ids = {pk for pk, p in progress.items() if p.passed}
+    # Les tests archivés sont hors de la vue : ni dans la grille, ni dans les nombres (8.1 bis).
+    # Leurs passages restent dans l'Historique.
+    passed_ids = {t.pk for t in published if progress.get(t.pk) and progress[t.pk].passed}
     touched_ids = {pk for pk, p in progress.items() if p.touched}
     next_test = next((t for t in published if t.pk not in touched_ids), None)
     in_mode = current if current and current.test.format_id == exam_format.pk else None
-    remaining = sum(t.pk not in passed_ids for t in published)
+    remaining = len(published) - len(passed_ids)
     names = exam_format.names
     parts_allowed = exam_format.allow_part_attempts
     overview = ModeOverview(
@@ -110,14 +112,8 @@ def mode_overview(user, exam_format: ExamFormat, current: Attempt | None) -> Mod
         all_done=names.all_done(len(published)) if published and not remaining else "",
         parts_allowed=parts_allowed,
     )
-    # Liste : les tests publiés, plus, à leur place, les tests archivés dont l'utilisateur a
-    # terminé quelque chose (leurs résultats restent consultables).
-    archived = Test.objects.filter(
-        format=exam_format, status=Test.Status.ARCHIVED, pk__in=list(touched_ids)
-    )
-    tests = sorted([*published, *archived], key=lambda t: (t.public_number or 0, t.number))
     sections = [fs.section for fs in exam_format.sections.order_by("order")]
-    for test in tests:
+    for test in published:
         overview.rows.append(_row(test, progress.get(test.pk), in_mode, sections, parts_allowed))
     return overview
 

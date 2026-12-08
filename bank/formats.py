@@ -9,7 +9,7 @@ CO_ANSWER_WINDOW_SECONDS = 12
 # Temps de lecture avant l'audio d'un item de CO à options écrites (4.2).
 CO_READ_BEFORE_SECONDS = 15
 # Modes où l'on peut passer une seule épreuve (8.1 ter) ; modifiable dans /admin/.
-PART_ATTEMPT_MODES = {"moyen"}
+PART_ATTEMPT_MODES = {"moyen", "reel"}  # 8.1 ter : le rapide reste d’un seul bloc
 
 # Code, mode, libellé, puis par épreuve :
 # (épreuve, ordre, items, durée en secondes, répartition A1→C2).

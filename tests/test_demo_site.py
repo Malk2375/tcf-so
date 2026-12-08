@@ -246,6 +246,7 @@ def test_demo_has_fake_ambiences_and_two_medium_trainings():
     from bank.management.commands import reset_demo
 
     assert reset_demo.DEMO_TESTS.count("moyen") == 2
+    assert reset_demo.DEMO_TESTS.count("reel") == 1  # épreuve seule en réel (étape 15)
     assert "ensure_fake_ambiences()" in Path(reset_demo.__file__).read_text(encoding="utf-8")
 
 

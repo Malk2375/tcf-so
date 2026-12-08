@@ -98,11 +98,12 @@ pour tous les tests, publiés compris, sans régénérer l'audio (`read_before_s
 Pas de passage anticipé : chaque question se termine à la fin de son décompte. L'option
 `allow_early_next` d'une épreuve (bouton « Valider », désactivé partout) reste disponible dans l'admin Django.
 
-**Une seule épreuve** (entraînement moyen ; réglage `allow_part_attempts` du format dans l'admin) : sur la grille du mode,
-aux cartes plus larges, chaque entraînement a un bouton « Test complet » tant qu'aucune épreuve n'est faite, puis une ligne par épreuve avec
-son bouton « Commencer ». Chaque épreuve ne se passe qu'une fois ; un entraînement dont les trois épreuves sont faites,
+**Une seule épreuve** (entraînement moyen et test en conditions réelles ; l'entraînement rapide reste d'un seul bloc ;
+réglage `allow_part_attempts` du format dans l'admin) : sur la grille du mode, aux cartes plus larges, chaque test a un bouton
+« Test complet » tant qu'aucune épreuve n'est faite, puis une ligne par épreuve avec son bouton « Commencer ».
+Chaque épreuve ne se passe qu'une fois ; un test dont les trois épreuves sont faites,
 ensemble ou séparément, est « passé » et compte pour les conseils. Résultats d'une épreuve seule : score et niveau
-de l'épreuve, sans score global. Quand plus aucun entraînement n'est entier, le bouton de la carte devient
+de l'épreuve, sans score global. Quand plus aucun test du mode n'est entier, le bouton de la carte devient
 « Voir les épreuves à passer ».
 
 Les échéances sont tenues par le serveur. Un passage interrompu se reprend depuis le tableau de bord ;
@@ -127,7 +128,7 @@ et le compte à utiliser. Pour arrêter un site, fermer sa fenêtre.
 
 **`demo.cmd`** crée la base de démonstration la première fois (`reset_demo` : formats d'examen, tests factices,
 compte **admin@demo.test**, mot de passe **demo-tcf-2026**, et compte **candidat@demo.test**, même mot de passe,
-qui a déjà passé les trois entraînements rapides avec des erreurs sur les pronoms ; deux entraînements moyens à passer
+qui a déjà passé les trois entraînements rapides avec des erreurs sur les pronoms ; deux entraînements moyens et un test en conditions réelles à passer
 en entier ou épreuve par épreuve ; un bruit de fond factice par lieu), met sa structure à jour, lance le site sur le port 8001 et ouvre
 le navigateur. Chaque page affiche un bandeau orange « DÉMONSTRATION ». Ses cookies portent d'autres noms que ceux
 du site réel : on peut être connecté aux deux en même temps. Même si `.env` contient des clés, la démonstration
@@ -172,8 +173,9 @@ le message nomme alors le ou les comptes en cause.
 « Test en conditions réelles » (91 questions, 103 min), temps de lecture en CO compris. Les utilisateurs voient « Entraînement 1, 2… » ou « Test 1, 2… » ;
 le back-office garde « test n° … ». Chaque carte du tableau de bord mène à la liste du mode (`/modes/rapide/` …),
 une grille de cartes compactes rangée dans l'ordre de mise en ligne (2 colonnes sur téléphone, 5 ou 6 sur ordinateur ;
-cartes plus larges pour l'entraînement moyen), avec le filtre « Tous / À passer / Passés » : date, score et niveau des tests
-passés, avec leurs liens « Résultats » et « Correction » (même après archivage). Chaque test à passer y a son propre bouton
+cartes plus larges pour l'entraînement moyen et le test en conditions réelles), avec le filtre « Tous / À passer / Passés » : date, score et niveau des tests
+passés, avec leurs liens « Résultats » et « Correction ». Un test archivé disparaît de la grille et de ses nombres,
+même passé : ses résultats et sa correction restent dans l'Historique (`/history/`). Chaque test à passer y a son propre bouton
 « Commencer », tous au même style : aucun test n'est mis en avant. Celui de la carte du tableau de bord lance le prochain
 test non passé. Un test déjà passé, en brouillon ou archivé
 ne se lance pas, même par une requête forgée.
@@ -189,7 +191,7 @@ le back-office (Comptes), ou double-clic sur `debloquer.cmd` (choisir D ou R, pu
 Les compteurs sont des fichiers dans `data/cache/` (`data/demo-cache/` pour la démonstration).
 
 **Conseils personnalisés** (`/advice/`) : disponibles après 3 entraînements rapides distincts, ou 2 moyens, ou 1 test en
-conditions réelles (terminés ; un entraînement moyen compte quand ses trois épreuves sont faites, ensemble ou séparément).
+conditions réelles (terminés ; un entraînement moyen ou un test réel compte quand ses trois épreuves sont faites, ensemble ou séparément).
 Ils sont rédigés à l'ouverture de la page de résultats : de 0 à 3 conseils, seulement sur des difficultés nettes,
 sans aucun pourcentage. Sans difficulté nette, un résumé seul. Avec `LLM_PROVIDER=fake`, ils viennent des modèles
 de secours (`advice/fallbacks/fallbacks.json`). Les anciens conseils (objectif, plan de la semaine) restent affichés
